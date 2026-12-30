@@ -9,6 +9,9 @@ pub enum Silhouette {
     Hoodie,
     Crewneck,
     Shorts,
+    Varsity,
+    Polo,
+    Cap,
 }
 
 pub enum FabricWeave {
@@ -63,6 +66,9 @@ pub fn parse_silhouette(token: String) -> Silhouette / {VitroError} {
         "hoodie"   => Silhouette::Hoodie,
         "crewneck" => Silhouette::Crewneck,
         "shorts"   => Silhouette::Shorts,
+        "varsity"  => Silhouette::Varsity,
+        "polo"     => Silhouette::Polo,
+        "cap"      => Silhouette::Cap,
         other      => perform VitroError.unsupported_silhouette(other),
     }
 }

@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Varsity Jacket" {
+  id: "varsity-jacket"
+  icon: "award"
+  silhouette: varsity
+  gsm: 460
+  fabric: fleece
+  body_color: "#15251d"
+  trim_color: "#ebe5d8"
+  roughness: 0.82
+  front_title: "V"
+  front_sub: "EST. 26"
+  back_title: "VITRO"
+  back_sub: "VARSITY CLUB"
+  front_zone: [0.36, 0.34, 0.46, 0.46]
+  back_zone: [0.0, 0.14, 1.18, 1.28]
+}

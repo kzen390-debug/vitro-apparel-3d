@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Heavy Pique Polo" {
+  id: "polo-shirt"
+  icon: "badge"
+  silhouette: polo
+  gsm: 230
+  fabric: cotton
+  body_color: "#f2efe8"
+  trim_color: "#11244d"
+  roughness: 0.86
+  front_title: "VITRO"
+  front_sub: "CLUB"
+  back_title: "EST. 2026"
+  back_sub: "STUDIO"
+  front_zone: [0.36, 0.36, 0.42, 0.42]
+  back_zone: [0.0, 0.14, 1.10, 1.22]
+}

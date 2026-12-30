@@ -1,10 +1,13 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "garments": [
     "garments/oversized-tee.vitro",
     "garments/basketball-jersey.vitro",
     "garments/heavyweight-hoodie.vitro",
     "garments/crewneck-sweatshirt.vitro",
-    "garments/athletic-shorts.vitro"
+    "garments/athletic-shorts.vitro",
+    "garments/varsity-jacket.vitro",
+    "garments/polo-shirt.vitro",
+    "garments/snapback-cap.vitro"
   ]
 }
