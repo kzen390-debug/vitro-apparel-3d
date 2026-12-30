@@ -1,0 +1,12 @@
+{
+  "name": "vitro-apparel-3d",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-sculta.mjs"
+  },
+  "dependencies": {
+    "sculta-3d": "^0.6.0"
+  }
+}

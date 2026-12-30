@@ -1,0 +1,31 @@
+# Oversized 240gsm Boxy T-Shirt — Anatomical Sculta 3D Mesh
+_torso_path = bezier([(0, 0, -1.08), (0, 0.02, -0.35), (0, 0.05, 0.35), (0, 0.0, 1.02)], segs=24)
+_torso = sweep(ellipse2d(0.32, 0.84, segs=44), _torso_path, scales=[1.02, 0.96, 1.03, 0.94], cap="flat")
+
+_l_slope = box(1.5, 1.4, 0.5) | rot(0, -12, 0) | move(-0.98, 0, 1.18)
+_r_slope = box(1.5, 1.4, 0.5) | rot(0, 12, 0) | move(0.98, 0, 1.18)
+
+_l_sleeve_path = bezier([(-0.60, 0.0, 0.68), (-1.00, 0.0, 0.50), (-1.34, 0.02, 0.12)], segs=18)
+_l_sleeve = sweep(ellipse2d(0.25, 0.23, segs=28), _l_sleeve_path, scales=[1.08, 0.94, 0.84], cap="flat")
+
+_r_sleeve_path = bezier([(0.60, 0.0, 0.68), (1.00, 0.0, 0.50), (1.34, 0.02, 0.12)], segs=18)
+_r_sleeve = sweep(ellipse2d(0.25, 0.23, segs=28), _r_sleeve_path, scales=[1.08, 0.94, 0.84], cap="flat")
+
+_neck_cut = cyl(0.30, 0.65, segs=36) | rot(-10, 0, 0) | move(0, 0.04, 1.04)
+
+garment_body = _torso
+  | smooth_add(_l_sleeve, 0.14)
+  | smooth_add(_r_sleeve, 0.14)
+  | smooth_cut(_l_slope, 0.07)
+  | smooth_cut(_r_slope, 0.07)
+  | smooth_cut(_neck_cut, 0.04)
+  | decimate(0.28)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.11, 0.12, 0.15), roughness=0.86, metallic=0.02)
+
+garment_trim = torus(0.31, 0.046, segs=40)
+  | scale(1.06, 0.86, 1.05)
+  | rot(-10, 0, 0)
+  | move(0, 0.03, 0.91)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_trim", color=(0.18, 0.20, 0.25), roughness=0.78, metallic=0.02)

@@ -1,0 +1,40 @@
+# 420gsm Drop-Shoulder Heavyweight Hoodie
+_torso_path = bezier([(0, 0, -1.06), (0, 0.03, -0.35), (0, 0.06, 0.35), (0, 0.0, 1.00)], segs=24)
+_torso = sweep(ellipse2d(0.35, 0.84, segs=44), _torso_path, scales=[1.00, 0.98, 1.04, 0.94], cap="flat")
+
+_l_slope = box(1.5, 1.4, 0.5) | rot(0, -10, 0) | move(-0.98, 0, 1.18)
+_r_slope = box(1.5, 1.4, 0.5) | rot(0, 10, 0) | move(0.98, 0, 1.18)
+
+_l_sleeve_path = bezier([(-0.62, 0.0, 0.72), (-1.06, 0.0, 0.44), (-1.22, 0.04, -0.22), (-1.26, 0.06, -0.80)], segs=22)
+_l_sleeve = sweep(ellipse2d(0.24, 0.23, segs=28), _l_sleeve_path, scales=[1.06, 0.92, 0.80, 0.68], cap="flat")
+
+_r_sleeve_path = bezier([(0.62, 0.0, 0.72), (1.06, 0.0, 0.44), (1.22, 0.04, -0.22), (1.26, 0.06, -0.80)], segs=22)
+_r_sleeve = sweep(ellipse2d(0.24, 0.23, segs=28), _r_sleeve_path, scales=[1.06, 0.92, 0.80, 0.68], cap="flat")
+
+_hood_ring = torus(0.38, 0.16, segs=36) | scale(1.18, 1.12, 1.05) | rot(-24, 0, 0) | move(0, -0.06, 1.02)
+_hood_back = sphere(0.46, segs=32) | scale(1.12, 0.78, 0.88) | move(0, -0.22, 1.08)
+_pocket = box(0.94, 0.14, 0.44) | bevel("all", 0.04, segs=3) | move(0, 0.31, -0.54)
+
+garment_body = _torso
+  | smooth_add(_l_sleeve, 0.09)
+  | smooth_add(_r_sleeve, 0.09)
+  | smooth_add(_hood_ring, 0.07)
+  | smooth_add(_hood_back, 0.08)
+  | smooth_add(_pocket, 0.04)
+  | smooth_cut(_l_slope, 0.06)
+  | smooth_cut(_r_slope, 0.06)
+  | decimate(0.28)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.85, 0.83, 0.78), roughness=0.90, metallic=0.01)
+
+_l_cuff = cyl(0.17, 0.14, segs=24) | rot(0, -6, 0) | move(-1.26, 0.06, -0.87)
+_r_cuff = cyl(0.17, 0.14, segs=24) | rot(0, 6, 0) | move(1.26, 0.06, -0.87)
+_l_cord = cyl(0.018, 0.42, segs=12) | move(-0.10, 0.35, 0.66)
+_r_cord = cyl(0.018, 0.42, segs=12) | move(0.10, 0.35, 0.66)
+
+garment_trim = _l_cuff
+  | add(_r_cuff)
+  | add(_l_cord)
+  | add(_r_cord)
+  | smooth(angle=40, weighted=true)
+  | mat("fabric_trim", color=(0.76, 0.74, 0.69), roughness=0.84, metallic=0.02)

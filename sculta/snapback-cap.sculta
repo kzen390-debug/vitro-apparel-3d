@@ -1,0 +1,19 @@
+# 6-Panel Sculpted Snapback Cap
+_dome_outer = sphere(1.02, segs=44) | scale(0.95, 1.06, 0.94)
+_dome_cut_bot = box(3.0, 3.0, 2.0) | move(0, 0, -1.04)
+_back_arch = cyl(0.36, 0.9, segs=28) | rot(90, 0, 0) | move(0, -0.96, 0.02)
+
+garment_body = _dome_outer
+  | cut(_dome_cut_bot)
+  | smooth_cut(_back_arch, 0.04)
+  | decimate(0.32)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.08, 0.10, 0.13), roughness=0.84, metallic=0.02)
+
+_brim = cyl(0.98, 0.055, segs=44) | scale(0.98, 0.92, 1.0) | rot(-6, 0, 0) | move(0, 0.78, 0.02)
+_btn = sphere(0.085, segs=20) | scale(1.0, 1.0, 0.45) | move(0, 0, 0.95)
+_strap = box(0.66, 0.06, 0.13) | bevel("all", 0.015, segs=2) | move(0, -0.97, 0.08)
+
+garment_trim = _brim | add(_btn) | add(_strap)
+  | smooth(angle=40, weighted=true)
+  | mat("fabric_trim", color=(0.78, 0.62, 0.33), roughness=0.76, metallic=0.04)

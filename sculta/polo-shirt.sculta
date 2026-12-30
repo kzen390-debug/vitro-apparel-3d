@@ -1,0 +1,37 @@
+# 230gsm Heavy Pique Polo Shirt
+_torso_path = bezier([(0, 0, -1.08), (0, 0.02, -0.35), (0, 0.05, 0.35), (0, 0.0, 1.02)], segs=24)
+_torso = sweep(ellipse2d(0.32, 0.82, segs=44), _torso_path, scales=[1.00, 0.95, 1.03, 0.93], cap="flat")
+
+_l_slope = box(1.5, 1.4, 0.5) | rot(0, -12, 0) | move(-0.98, 0, 1.18)
+_r_slope = box(1.5, 1.4, 0.5) | rot(0, 12, 0) | move(0.98, 0, 1.18)
+
+_l_sleeve_path = bezier([(-0.58, 0.0, 0.68), (-0.98, 0.0, 0.50), (-1.28, 0.02, 0.14)], segs=18)
+_l_sleeve = sweep(ellipse2d(0.24, 0.22, segs=28), _l_sleeve_path, scales=[1.06, 0.92, 0.82], cap="flat")
+
+_r_sleeve_path = bezier([(0.58, 0.0, 0.68), (0.98, 0.0, 0.50), (1.28, 0.02, 0.14)], segs=18)
+_r_sleeve = sweep(ellipse2d(0.24, 0.22, segs=28), _r_sleeve_path, scales=[1.06, 0.92, 0.82], cap="flat")
+
+_neck_cut = cyl(0.29, 0.65, segs=36) | rot(-10, 0, 0) | move(0, 0.04, 1.04)
+
+garment_body = _torso
+  | smooth_add(_l_sleeve, 0.14)
+  | smooth_add(_r_sleeve, 0.14)
+  | smooth_cut(_l_slope, 0.07)
+  | smooth_cut(_r_slope, 0.07)
+  | smooth_cut(_neck_cut, 0.04)
+  | decimate(0.28)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.95, 0.94, 0.91), roughness=0.86, metallic=0.02)
+
+_ring = torus(0.30, 0.055, segs=36) | scale(1.06, 0.90, 1.35) | rot(-10, 0, 0) | move(0, 0.02, 0.94)
+_l_flap = box(0.34, 0.08, 0.22) | bevel("all", 0.02, segs=2) | rot(-18, -20, 18) | move(-0.22, 0.26, 0.88)
+_r_flap = box(0.34, 0.08, 0.22) | bevel("all", 0.02, segs=2) | rot(-18, 20, -18) | move(0.22, 0.26, 0.88)
+_placket = box(0.14, 0.06, 0.48) | bevel("all", 0.015, segs=2) | move(0, 0.34, 0.62)
+
+garment_trim = _ring | add(_l_flap) | add(_r_flap) | add(_placket)
+  | smooth(angle=40, weighted=true)
+  | mat("fabric_trim", color=(0.07, 0.14, 0.30), roughness=0.78, metallic=0.02)
+
+_b1 = cyl(0.026, 0.03, segs=16) | rot(90, 0, 0) | move(0, 0.37, 0.72)
+_b2 = cyl(0.026, 0.03, segs=16) | rot(90, 0, 0) | move(0, 0.37, 0.54)
+garment_hardware = _b1 | add(_b2) | mat("hardware", color=(0.92, 0.92, 0.94), roughness=0.25, metallic=0.6)

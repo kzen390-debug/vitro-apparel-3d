@@ -1,0 +1,21 @@
+# Mesh Basketball / Streetwear Shorts
+_hip = sweep(ellipse2d(0.32, 0.74, segs=40), bezier([(0, 0, 0.22), (0, 0, 0.72)], segs=12), scales=[1.04, 0.94], cap="flat")
+_l_leg = sweep(ellipse2d(0.31, 0.36, segs=32), bezier([(-0.36, 0, 0.34), (-0.42, 0, -0.68)], segs=16), scales=[1.00, 1.08], cap="flat")
+_r_leg = sweep(ellipse2d(0.31, 0.36, segs=32), bezier([(0.36, 0, 0.34), (0.42, 0, -0.68)], segs=16), scales=[1.00, 1.08], cap="flat")
+
+garment_body = _hip
+  | smooth_add(_l_leg, 0.12)
+  | smooth_add(_r_leg, 0.12)
+  | decimate(0.32)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.09, 0.10, 0.12), roughness=0.74, metallic=0.04)
+
+_waist = sweep(ellipse2d(0.33, 0.72, segs=40), bezier([(0, 0, 0.68), (0, 0, 0.88)], segs=8), scales=[1.0, 0.98], cap="flat")
+_l_cord = cyl(0.018, 0.42, segs=12) | move(-0.08, 0.35, 0.56)
+_r_cord = cyl(0.018, 0.42, segs=12) | move(0.08, 0.35, 0.56)
+
+garment_trim = _waist
+  | add(_l_cord)
+  | add(_r_cord)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_trim", color=(0.88, 0.90, 0.94), roughness=0.70, metallic=0.04)

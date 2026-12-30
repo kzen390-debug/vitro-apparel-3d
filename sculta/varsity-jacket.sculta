@@ -1,0 +1,40 @@
+# 460gsm Wool-Body Varsity Jacket with Contrast Sleeves & Snap Placket
+_torso_path = bezier([(0, 0, -1.06), (0, 0.03, -0.35), (0, 0.06, 0.35), (0, 0.0, 1.00)], segs=24)
+_torso = sweep(ellipse2d(0.36, 0.86, segs=44), _torso_path, scales=[1.00, 0.98, 1.05, 0.94], cap="flat")
+
+_l_slope = box(1.5, 1.4, 0.5) | rot(0, -11, 0) | move(-0.98, 0, 1.18)
+_r_slope = box(1.5, 1.4, 0.5) | rot(0, 11, 0) | move(0.98, 0, 1.18)
+_neck_cut = cyl(0.30, 0.65, segs=36) | rot(-10, 0, 0) | move(0, 0.04, 1.02)
+
+garment_body = _torso
+  | smooth_cut(_l_slope, 0.07)
+  | smooth_cut(_r_slope, 0.07)
+  | smooth_cut(_neck_cut, 0.04)
+  | decimate(0.28)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.08, 0.15, 0.11), roughness=0.84, metallic=0.02)
+
+_l_sleeve_path = bezier([(-0.62, 0.0, 0.70), (-1.04, 0.0, 0.42), (-1.22, 0.04, -0.22), (-1.26, 0.06, -0.80)], segs=20)
+_l_sleeve = sweep(ellipse2d(0.24, 0.23, segs=24), _l_sleeve_path, scales=[1.06, 0.92, 0.80, 0.68], cap="round")
+
+_r_sleeve_path = bezier([(0.62, 0.0, 0.70), (1.04, 0.0, 0.42), (1.22, 0.04, -0.22), (1.26, 0.06, -0.80)], segs=20)
+_r_sleeve = sweep(ellipse2d(0.24, 0.23, segs=24), _r_sleeve_path, scales=[1.06, 0.92, 0.80, 0.68], cap="round")
+
+_collar = torus(0.32, 0.062, segs=36) | scale(1.06, 0.86, 1.15) | rot(-10, 0, 0) | move(0, 0.03, 0.90)
+
+garment_trim = _l_sleeve
+  | add(_r_sleeve)
+  | add(_collar)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_trim", color=(0.92, 0.90, 0.85), roughness=0.52, metallic=0.08)
+
+_s1 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.39, 0.66)
+_s2 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.40, 0.34)
+_s3 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.40, 0.02)
+_s4 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.39, -0.30)
+_s5 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.38, -0.62)
+_s6 = cyl(0.038, 0.04, segs=16) | rot(90, 0, 0) | move(0, 0.37, -0.92)
+
+garment_hardware = _s1 | add(_s2) | add(_s3) | add(_s4) | add(_s5) | add(_s6)
+  | smooth(angle=35, weighted=true)
+  | mat("hardware", color=(0.86, 0.88, 0.92), roughness=0.20, metallic=0.90)

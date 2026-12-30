@@ -1,0 +1,25 @@
+# Sleeveless Sublimation Micromesh Basketball Jersey
+_torso_path = bezier([(0, 0, -1.16), (0, 0.02, -0.35), (0, 0.05, 0.38), (0, 0.0, 1.08)], segs=24)
+_torso = sweep(ellipse2d(0.30, 0.78, segs=44), _torso_path, scales=[1.00, 0.95, 1.02, 0.92], cap="flat")
+
+_l_arm_cut = cyl(0.42, 1.4, segs=32) | rot(90, 0, 0) | move(-0.92, 0, 0.62)
+_r_arm_cut = cyl(0.42, 1.4, segs=32) | rot(90, 0, 0) | move(0.92, 0, 0.62)
+_neck_cut = cyl(0.34, 0.78, segs=36) | rot(-14, 0, 0) | move(0, 0.06, 1.06)
+
+garment_body = _torso
+  | smooth_cut(_l_arm_cut, 0.06)
+  | smooth_cut(_r_arm_cut, 0.06)
+  | smooth_cut(_neck_cut, 0.04)
+  | decimate(0.28)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_body", color=(0.07, 0.14, 0.30), roughness=0.72, metallic=0.04)
+
+_collar = torus(0.33, 0.040, segs=40) | scale(1.02, 0.80, 1.05) | rot(-14, 0, 0) | move(0, 0.05, 0.94)
+_l_pipe = torus(0.37, 0.028, segs=32) | rot(0, 90, 0) | scale(0.55, 0.64, 0.94) | move(-0.55, 0.02, 0.62)
+_r_pipe = torus(0.37, 0.028, segs=32) | rot(0, 90, 0) | scale(0.55, 0.64, 0.94) | move(0.55, 0.02, 0.62)
+
+garment_trim = _collar
+  | add(_l_pipe)
+  | add(_r_pipe)
+  | smooth(angle=45, weighted=true)
+  | mat("fabric_trim", color=(0.96, 0.77, 0.26), roughness=0.68, metallic=0.05)
