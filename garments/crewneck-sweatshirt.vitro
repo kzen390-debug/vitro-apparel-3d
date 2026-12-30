@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Crewneck Sweatshirt" {
+  id: "crewneck-sweatshirt"
+  icon: "shield"
+  silhouette: crewneck
+  gsm: 380
+  fabric: fleece
+  body_color: "#1f3629"
+  trim_color: "#16291e"
+  roughness: 0.88
+  front_title: "BOTANICA"
+  front_sub: "ATHLETIC CLUB"
+  back_title: "EST. 2026"
+  back_sub: "VITRO GARMENTS"
+  front_zone: [0.0, 0.12, 1.08, 1.22]
+  back_zone: [0.0, 0.12, 1.14, 1.28]
+}

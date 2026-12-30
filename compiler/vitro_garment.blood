@@ -1,0 +1,86 @@
+// Vitro Garment Format (.vitro) — Blood Language Reference Parser & Validator
+// Language: Blood (blood-lang) with Algebraic Effects & Typed Garment AST
+
+module vitro::garment;
+
+pub enum Silhouette {
+    Tee,
+    Jersey,
+    Hoodie,
+    Crewneck,
+    Shorts,
+}
+
+pub enum FabricWeave {
+    Cotton,
+    Micromesh,
+    HeavyFleece,
+    AcidWash,
+}
+
+pub struct PrintZone {
+    pub offset_x: f32,
+    pub offset_y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+pub struct GarmentSpec {
+    pub version: String,
+    pub id: String,
+    pub name: String,
+    pub silhouette: Silhouette,
+    pub gsm: u16,
+    pub fabric: FabricWeave,
+    pub body_color: String,
+    pub trim_color: String,
+    pub roughness: f32,
+    pub front_zone: PrintZone,
+    pub back_zone: PrintZone,
+}
+
+pub effect VitroError {
+    op invalid_header(line: String) -> !;
+    op invalid_gsm(value: u16) -> !;
+    op unsupported_silhouette(name: String) -> !;
+}
+
+pub effect GarmentRegistry {
+    op register_garment(spec: GarmentSpec) -> ();
+}
+
+pub fn validate_spec(spec: GarmentSpec) -> GarmentSpec / {VitroError} {
+    if spec.gsm < 120 || spec.gsm > 600 {
+        perform VitroError.invalid_gsm(spec.gsm);
+    }
+    spec
+}
+
+pub fn parse_silhouette(token: String) -> Silhouette / {VitroError} {
+    match token {
+        "tee"      => Silhouette::Tee,
+        "jersey"   => Silhouette::Jersey,
+        "hoodie"   => Silhouette::Hoodie,
+        "crewneck" => Silhouette::Crewneck,
+        "shorts"   => Silhouette::Shorts,
+        other      => perform VitroError.unsupported_silhouette(other),
+    }
+}
+
+pub fn register_default_tee() -> () / {VitroError, GarmentRegistry} {
+    let spec = GarmentSpec {
+        version: "1.0",
+        id: "oversized-tee",
+        name: "Oversized Boxy Tee",
+        silhouette: parse_silhouette("tee"),
+        gsm: 240,
+        fabric: FabricWeave::Cotton,
+        body_color: "#16181d",
+        trim_color: "#1f232b",
+        roughness: 0.84,
+        front_zone: PrintZone { offset_x: 0.0, offset_y: 0.10, width: 1.15, height: 1.32 },
+        back_zone:  PrintZone { offset_x: 0.0, offset_y: 0.12, width: 1.22, height: 1.40 },
+    };
+    let checked = validate_spec(spec);
+    perform GarmentRegistry.register_garment(checked);
+}

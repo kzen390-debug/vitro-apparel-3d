@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Mesh Athletic Shorts" {
+  id: "athletic-shorts"
+  icon: "scissors"
+  silhouette: shorts
+  gsm: 195
+  fabric: micromesh
+  body_color: "#17191f"
+  trim_color: "#e2e8f0"
+  roughness: 0.74
+  front_title: "23"
+  front_sub: "PRO MESH"
+  back_title: "VITRO"
+  back_sub: "COURT"
+  front_zone: [0.42, -0.14, 0.56, 0.62]
+  back_zone: [-0.42, -0.14, 0.56, 0.62]
+}

@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Basketball Jersey" {
+  id: "basketball-jersey"
+  icon: "trophy"
+  silhouette: jersey
+  gsm: 185
+  fabric: micromesh
+  body_color: "#11244d"
+  trim_color: "#f5c542"
+  roughness: 0.72
+  front_title: "AKLAN"
+  front_sub: "23"
+  back_title: "VITRO"
+  back_sub: "23"
+  front_zone: [0.0, 0.10, 1.08, 1.24]
+  back_zone: [0.0, 0.14, 1.06, 1.18]
+}

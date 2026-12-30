@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vitro Apparel 3D — Liquid Glass Clothing &amp; Jersey Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --glass-blur: 24px;
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-strong: rgba(255, 255, 255, 0.80);
+      --glass-border: rgba(255, 255, 255, 0.80);
+      --glass-border-subtle: rgba(15, 23, 42, 0.08);
+      --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), 0 4px 14px rgba(15, 23, 42, 0.06);
+      --glass-inset: inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.35), inset 1px 0 0 rgba(255, 255, 255, 0.45);
+      --text-primary: #0b1120;
+      --text-secondary: rgba(15, 23, 42, 0.62);
+      --text-muted: rgba(15, 23, 42, 0.45);
+      --pill-active-bg: #0f172a;
+      --pill-active-fg: #ffffff;
+      --control-bg: rgba(15, 23, 42, 0.055);
+      --control-hover: rgba(15, 23, 42, 0.095);
+      --accent: #0071e3;
+    }
+
+    body.theme-dark {
+      --glass-bg: rgba(22, 26, 36, 0.58);
+      --glass-bg-strong: rgba(26, 31, 44, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-border-subtle: rgba(255, 255, 255, 0.09);
+      --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), 0 4px 16px rgba(0, 0, 0, 0.28);
+      --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.09);
+      --text-primary: #f8fafc;
+      --text-secondary: rgba(241, 245, 249, 0.68);
+      --text-muted: rgba(241, 245, 249, 0.44);
+      --pill-active-bg: #ffffff;
+      --pill-active-fg: #0b1120;
+      --control-bg: rgba(255, 255, 255, 0.08);
+      --control-hover: rgba(255, 255, 255, 0.14);
+      --accent: #2997ff;
+    }
+
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    #stage-backdrop {
+      position: fixed; inset: 0; z-index: 0;
+      transition: background 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      background:
+        radial-gradient(ellipse 80% 65% at 18% 12%, rgba(255,255,255,0.92) 0%, transparent 55%),
+        radial-gradient(ellipse 70% 60% at 85% 88%, rgba(186,214,247,0.55) 0%, transparent 55%),
+        linear-gradient(145deg, #eef3f9 0%, #dfe8f3 48%, #d1dceb 100%);
+    }
+    #stage-backdrop.bg-obsidian {
+      background:
+        radial-gradient(ellipse 65% 55% at 22% 16%, rgba(56,114,204,0.22) 0%, transparent 58%),
+        radial-gradient(circle at 50% 45%, #171c27 0%, #0b0e15 72%, #06080d 100%);
+    }
+    #stage-backdrop.bg-mesh {
+      background:
+        radial-gradient(circle at 20% 25%, rgba(255,224,198,0.78) 0%, transparent 48%),
+        radial-gradient(circle at 78% 22%, rgba(196,224,255,0.85) 0%, transparent 52%),
+        linear-gradient(160deg, #f7f4f0 0%, #e9eef7 100%);
+    }
+    #stage-backdrop.bg-transparent {
+      background-color: #e5e7eb;
+      background-image:
+        linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+        linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    #webgl-container { position: fixed; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
+    #webgl-container:active { cursor: grabbing; }
+
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+      transition: background 0.3s ease, border-color 0.3s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(195%);
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(195%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), var(--glass-inset);
+    }
+    .glass-btn {
+      background: var(--control-bg);
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-btn:hover { background: var(--control-hover); border-color: var(--glass-border-subtle); }
+    .glass-btn.active { background: var(--pill-active-bg); color: var(--pill-active-fg); box-shadow: 0 6px 16px rgba(0,0,0,0.16); }
+
+    input[type="range"].apple-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+      border-radius: 999px; background: var(--control-hover); outline: none; cursor: pointer;
+    }
+    input[type="range"].apple-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%;
+      background: #fff; border: 0.5px solid rgba(15,23,42,0.16);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    }
+
+    .swatch-orb {
+      width: 26px; height: 26px; border-radius: 999px; cursor: pointer;
+      border: 1.5px solid rgba(255,255,255,0.75);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.5), 0 4px 10px rgba(0,0,0,0.14);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .swatch-orb:hover { transform: scale(1.1); }
+    .swatch-orb.active { transform: scale(1.12); box-shadow: 0 0 0 2.5px var(--accent), 0 6px 14px rgba(0,113,227,0.28); }
+
+    .inspector-scroll::-webkit-scrollbar { width: 5px; }
+    .inspector-scroll::-webkit-scrollbar-thumb { background: var(--control-hover); border-radius: 999px; }
+
+    #inspector-panel { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease; }
+    #inspector-panel.collapsed { transform: translateX(calc(100% + 28px)); opacity: 0; pointer-events: none; }
+
+    #drop-overlay { pointer-events: none; opacity: 0; transition: opacity 0.22s ease; }
+    #drop-overlay.visible { pointer-events: auto; opacity: 1; }
+
+    #toast { transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: all 0.28s ease; }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    @media (max-width: 767px) {
+      #left-rail {
+        top: auto !important; bottom: 72px !important; left: 50% !important;
+        transform: translateX(-50%) !important; flex-direction: row !important;
+        padding: 6px !important; max-width: calc(100vw - 24px); overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-backdrop" class="bg-frost"></div>
+  <div id="webgl-container" aria-label="3D Apparel Mockup Stage"></div>
+
+  <!-- Drag & Drop Overlay (.vitro or PNG/JPG) -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 backdrop-blur-md">
+    <div class="liquid-glass-strong rounded-[32px] px-10 py-8 text-center max-w-sm mx-4">
+      <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center bg-blue-500/15 text-blue-600">
+        <i data-lucide="file-code-2" class="w-7 h-7"></i>
+      </div>
+      <h2 class="text-lg font-semibold tracking-tight">Drop Artwork or .vitro File</h2>
+      <p class="text-xs mt-1.5" style="color: var(--text-secondary);">Drop a PNG/JPG graphic to print on the active side, or drop a custom <code>.vitro</code> garment file.</p>
+    </div>
+  </div>
+
+  <!-- TOP FLOATING LIQUID GLASS BAR -->
+  <header class="fixed top-3.5 left-3.5 right-3.5 z-30 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="liquid-glass rounded-full px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+      <div class="w-7 h-7 rounded-full flex items-center justify-center text-white shadow-sm" style="background: linear-gradient(145deg, #0f172a, #2563eb);">
+        <i data-lucide="shirt" class="w-3.5 h-3.5"></i>
+      </div>
+      <div class="leading-tight pr-1">
+        <div class="text-[13px] font-semibold tracking-tight flex items-center gap-1.5">
+          Vitro Apparel
+          <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-full" style="background: var(--control-bg); color: var(--text-secondary);">.vitro</span>
+        </div>
+      </div>
+      <div class="hidden sm:block h-4 w-px" style="background: var(--glass-border-subtle);"></div>
+      <span id="active-garment-badge" class="hidden sm:inline-block text-[12px] font-medium pr-1" style="color: var(--text-secondary);">Oversized Boxy Tee</span>
+    </div>
+
+    <div class="hidden md:flex liquid-glass rounded-full p-1 items-center gap-1 pointer-events-auto">
+      <button id="btn-open-vitro-editor" class="glass-btn rounded-full px-3.5 py-1.5 text-[12px] font-medium flex items-center gap-1.5">
+        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+        <span>.vitro Code</span>
+      </button>
+      <div class="h-4 w-px mx-0.5" style="background: var(--glass-border-subtle);"></div>
+      <button data-bg="frost" class="bg-pill glass-btn active rounded-full px-3 py-1.5 text-[12px] font-medium">Frost</button>
+      <button data-bg="obsidian" class="bg-pill glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium">Obsidian</button>
+      <button data-bg="mesh" class="bg-pill glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium">Mesh</button>
+      <button data-bg="transparent" class="bg-pill glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium">Alpha</button>
+    </div>
+
+    <div class="liquid-glass rounded-full p-1 flex items-center gap-1 pointer-events-auto">
+      <button id="btn-export-modal" class="rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-white flex items-center gap-1.5 shadow-sm active:scale-95" style="background: var(--accent);">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Export</span>
+      </button>
+      <button id="btn-toggle-inspector" class="glass-btn active rounded-full p-2" title="Toggle Inspector">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT DETACHED VISIONOS GARMENT RAIL (Loaded dynamically from garments/catalog.json) -->
+  <nav id="left-rail" aria-label="Clothing Garments" class="liquid-glass fixed left-4 top-1/2 -translate-y-1/2 z-30 rounded-full p-1.5 flex flex-col items-center gap-1.5">
+    <!-- Populated dynamically from .vitro files -->
+  </nav>
+
+  <!-- RIGHT FLOATING LIQUID GLASS INSPECTOR -->
+  <aside id="inspector-panel" class="liquid-glass fixed top-[72px] right-3.5 bottom-[72px] sm:bottom-4 z-30 w-[316px] max-w-[calc(100vw-28px)] rounded-[28px] flex flex-col overflow-hidden">
+    <div class="p-2.5 border-b" style="border-color: var(--glass-border-subtle);">
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl" style="background: var(--control-bg);">
+        <button data-tab="artwork" class="insp-tab glass-btn active rounded-xl py-1.5 text-[12px] font-medium">Print</button>
+        <button data-tab="fabric" class="insp-tab glass-btn rounded-xl py-1.5 text-[12px] font-medium">Fabric</button>
+        <button data-tab="vitro" class="insp-tab glass-btn rounded-xl py-1.5 text-[12px] font-medium">.vitro</button>
+      </div>
+    </div>
+
+    <div class="inspector-scroll flex-1 overflow-y-auto p-4 space-y-5">
+
+      <!-- TAB 1: PRINT ARTWORK (FRONT & BACK) -->
+      <section id="tab-artwork" class="space-y-4">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl" style="background: var(--control-bg);">
+          <button data-side="front" class="side-btn glass-btn active rounded-xl py-1.5 text-[12px] font-semibold">Front Print</button>
+          <button data-side="back" class="side-btn glass-btn rounded-xl py-1.5 text-[12px] font-semibold">Back Print</button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Upload Graphic</span>
+            <button id="btn-clear-side-art" class="hidden text-[11px] font-medium text-blue-600 hover:underline">Reset</button>
+          </div>
+          <label for="artwork-input" class="block rounded-2xl border border-dashed p-3 text-center cursor-pointer transition-colors hover:bg-white/25" style="border-color: var(--text-muted);">
+            <input id="artwork-input" type="file" accept="image/*" class="hidden" />
+            <div class="flex items-center justify-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: var(--control-bg);">
+                <i data-lucide="image-up" class="w-4 h-4"></i>
+              </div>
+              <div class="text-left min-w-0">
+                <div id="upload-label" class="text-[12px] font-semibold truncate">Upload PNG / SVG</div>
+                <div class="text-[11px]" style="color: var(--text-secondary);">Transparent PNG recommended</div>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Live Typography / Jersey Number Editor -->
+        <div class="space-y-2.5 pt-1 border-t" style="border-color: var(--glass-border-subtle);">
+          <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color: var(--text-muted);">Live Print Copy / Number</span>
+          <input id="input-print-title" type="text" maxlength="20" placeholder="Team / Brand Headline"
+            class="w-full rounded-xl px-3 py-2 text-[12px] font-semibold outline-none border"
+            style="background: var(--control-bg); border-color: var(--glass-border-subtle); color: var(--text-primary);" />
+          <input id="input-print-sub" type="text" maxlength="24" placeholder="Number or Subline"
+            class="w-full rounded-xl px-3 py-2 text-[12px] outline-none border"
+            style="background: var(--control-bg); border-color: var(--glass-border-subtle); color: var(--text-primary);" />
+        </div>
+
+        <!-- Print Scale Slider -->
+        <div>
+          <div class="flex justify-between text-[12px] mb-1.5">
+            <span style="color: var(--text-secondary);">Graphic Scale</span>
+            <span id="val-print-scale" class="font-mono text-[11px]">100%</span>
+          </div>
+          <input id="slider-print-scale" type="range" min="55" max="125" step="1" value="100" class="apple-slider" />
+        </div>
+
+        <!-- Fabric Weave Blending Toggle -->
+        <div class="pt-2 border-t flex items-center justify-between" style="border-color: var(--glass-border-subtle);">
+          <div>
+            <div class="text-[12px] font-medium">Fabric Weave Blend</div>
+            <div class="text-[11px]" style="color: var(--text-secondary);">Cotton / micromesh ink absorption</div>
+          </div>
+          <button id="btn-weave-blend" class="glass-btn active rounded-full px-3 py-1 text-[11px] font-medium">On</button>
+        </div>
+      </section>
+
+      <!-- TAB 2: FABRIC & COLORWAYS -->
+      <section id="tab-fabric" class="hidden space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Garment Body Color</span>
+            <input id="picker-body-color" type="color" value="#181a20" class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent" />
+          </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <button data-body="#181a20" class="body-swatch swatch-orb active" style="background:#181a20;" title="Washed Charcoal"></button>
+            <button data-body="#f4f1ea" class="body-swatch swatch-orb" style="background:#f4f1ea;" title="Heavy Cream"></button>
+            <button data-body="#11244d" class="body-swatch swatch-orb" style="background:#11244d;" title="Court Navy"></button>
+            <button data-body="#1f3629" class="body-swatch swatch-orb" style="background:#1f3629;" title="Forest Pine"></button>
+            <button data-body="#7f1d1d" class="body-swatch swatch-orb" style="background:#7f1d1d;" title="Varsity Crimson"></button>
+            <button data-body="#d6c8b6" class="body-swatch swatch-orb" style="background:#d6c8b6;" title="Warm Sand"></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Collar / Trim Accent</span>
+            <input id="picker-trim-color" type="color" value="#f5c542" class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent" />
+          </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <button data-trim="#22262f" class="trim-swatch swatch-orb active" style="background:#22262f;" title="Charcoal Rib"></button>
+            <button data-trim="#ffffff" class="trim-swatch swatch-orb" style="background:#ffffff;" title="Crisp White"></button>
+            <button data-trim="#f5c542" class="trim-swatch swatch-orb" style="background:#f5c542;" title="Championship Gold"></button>
+            <button data-trim="#ef4444" class="trim-swatch swatch-orb" style="background:#ef4444;" title="Crimson Stripe"></button>
+            <button data-trim="#38bdf8" class="trim-swatch swatch-orb" style="background:#38bdf8;" title="Ice Cyan"></button>
+            <button data-trim="#0f172a" class="trim-swatch swatch-orb" style="background:#0f172a;" title="Jet Black"></button>
+          </div>
+        </div>
+
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider block mb-2" style="color: var(--text-muted);">Fabric Texture</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-fabric="cotton" class="fabric-btn glass-btn active rounded-xl py-2 text-[12px] font-medium">Cotton 240g</button>
+            <button data-fabric="micromesh" class="fabric-btn glass-btn rounded-xl py-2 text-[12px] font-medium">Micromesh</button>
+            <button data-fabric="fleece" class="fabric-btn glass-btn rounded-xl py-2 text-[12px] font-medium">Heavy Fleece</button>
+            <button data-fabric="acidwash" class="fabric-btn glass-btn rounded-xl py-2 text-[12px] font-medium">Acid-Wash</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[12px] mb-1.5">
+            <span style="color: var(--text-secondary);">Fabric Matte / Sheen</span>
+            <span id="val-roughness" class="font-mono text-[11px]">0.85</span>
+          </div>
+          <input id="slider-roughness" type="range" min="0.45" max="0.98" step="0.02" value="0.85" class="apple-slider" />
+        </div>
+      </section>
+
+      <!-- TAB 3: .VITRO CUSTOM FILE SYSTEM -->
+      <section id="tab-vitro" class="hidden space-y-4">
+        <div class="rounded-2xl p-3 space-y-2" style="background: var(--control-bg);">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono font-semibold uppercase">Active .vitro Spec</span>
+            <span id="vitro-gsm-pill" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">240 GSM</span>
+          </div>
+          <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
+            Load your own <code>.vitro</code> garment file from disk or edit the live declarative spec and export it to push into GitHub <code>garments/</code>.
+          </p>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <label for="vitro-file-input" class="glass-btn rounded-xl py-2 text-[11px] font-semibold text-center cursor-pointer">
+              <input id="vitro-file-input" type="file" accept=".vitro,.txt" class="hidden" />
+              Import .vitro
+            </label>
+            <button id="btn-download-vitro" class="glass-btn rounded-xl py-2 text-[11px] font-semibold">Download .vitro</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Live .vitro Source</span>
+            <button id="btn-apply-vitro" class="text-[11px] font-semibold text-blue-600 hover:underline">Apply</button>
+          </div>
+          <textarea id="vitro-code-box" rows="10" spellcheck="false"
+            class="w-full rounded-2xl p-3 font-mono text-[11px] leading-relaxed outline-none border resize-none"
+            style="background: var(--control-bg); border-color: var(--glass-border-subtle); color: var(--text-primary);"></textarea>
+        </div>
+
+        <!-- Liquid Glass Blur Control -->
+        <div class="pt-1 border-t" style="border-color: var(--glass-border-subtle);">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Liquid Glass Blur</span>
+            <span id="val-blur" class="font-mono text-[11px]">24px</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-blur="10" class="blur-btn glass-btn rounded-full py-1.5 text-[11px] font-semibold">10</button>
+            <button data-blur="18" class="blur-btn glass-btn rounded-full py-1.5 text-[11px] font-semibold">18</button>
+            <button data-blur="24" class="blur-btn glass-btn active rounded-full py-1.5 text-[11px] font-semibold">24</button>
+            <button data-blur="36" class="blur-btn glass-btn rounded-full py-1.5 text-[11px] font-semibold">36</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- BOTTOM FLOATING CAMERA & TURNTABLE ORNAMENT -->
+  <div class="fixed bottom-3.5 left-1/2 -translate-x-1/2 z-30 liquid-glass rounded-full p-1.5 flex items-center gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
+    <button data-cam="front" class="cam-btn glass-btn active rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap">Front</button>
+    <button data-cam="hero" class="cam-btn glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap">3/4 Hero</button>
+    <button data-cam="back" class="cam-btn glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap">Back</button>
+    <button data-cam="side" class="cam-btn glass-btn rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap">Side</button>
+    <div class="h-4 w-px mx-1 shrink-0" style="background: var(--glass-border-subtle);"></div>
+    <button id="btn-float" class="glass-btn active rounded-full p-2 shrink-0" title="Toggle Studio Float">
+      <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+    </button>
+    <button id="btn-spin" class="glass-btn rounded-full p-2 shrink-0" title="Toggle 360° Turntable">
+      <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-sm">
+    <div class="liquid-glass-strong rounded-[30px] w-full max-w-md p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[16px] font-semibold tracking-tight">Export Apparel Mockup</h3>
+          <p class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Render transparent 2x/3x PNGs or a Front &amp; Back presentation board.</p>
+        </div>
+        <button id="btn-close-export" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-scale="1" class="scale-btn glass-btn rounded-xl py-2 text-[12px] font-medium">1x HD</button>
+          <button data-scale="2" class="scale-btn glass-btn active rounded-xl py-2 text-[12px] font-medium">2x Retina</button>
+          <button data-scale="3" class="scale-btn glass-btn rounded-xl py-2 text-[12px] font-medium">3x Ultra</button>
+        </div>
+        <div class="flex items-center justify-between rounded-2xl px-3.5 py-2.5" style="background: var(--control-bg);">
+          <span class="text-[12px] font-medium">Transparent Alpha Background</span>
+          <button id="btn-export-alpha" class="glass-btn active rounded-full px-3 py-1 text-[11px] font-medium">On</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-do-export-png" class="rounded-2xl py-2.5 px-4 text-[13px] font-semibold text-white flex items-center justify-center gap-2" style="background: var(--accent);">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>Current Angle</span>
+        </button>
+        <button id="btn-do-export-board" class="glass-btn rounded-2xl py-2.5 px-4 text-[13px] font-semibold flex items-center justify-center gap-2">
+          <i data-lucide="columns-2" class="w-4 h-4"></i>
+          <span>Front + Back Board</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-16 left-1/2 z-50 liquid-glass-strong rounded-full px-4 py-2 text-[12px] font-medium flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-blue-500"></i>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CUSTOM .VITRO PARSER & SERIALIZER
+      // ============================================================
+      function parseVitro(source) {
+        const spec = {
+          version: '1.0',
+          name: 'Custom Garment',
+          id: 'custom-' + Date.now(),
+          icon: 'shirt',
+          silhouette: 'tee',
+          gsm: 240,
+          fabric: 'cotton',
+          body_color: '#181a20',
+          trim_color: '#22262f',
+          roughness: 0.85,
+          front_title: 'VITRO',
+          front_sub: '240GSM EDITION',
+          back_title: 'STUDIO',
+          back_sub: 'ARCHIVE 2026',
+          front_zone: [0, 0.08, 1.12, 1.30],
+          back_zone: [0, 0.10, 1.18, 1.38]
+        };
+        const headerMatch = source.match(/@vitro\s+([\d.]+)/);
+        if (headerMatch) spec.version = headerMatch[1];
+
+        const nameMatch = source.match(/garment\s+"([^"]+)"/);
+        if (nameMatch) spec.name = nameMatch[1];
+
+        const lines = source.split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || line.startsWith('//') || line.startsWith('@') || line.startsWith('garment') || line === '}') continue;
+          const colon = line.indexOf(':');
+          if (colon === -1) continue;
+          const key = line.slice(0, colon).trim();
+          let val = line.slice(colon + 1).trim();
+          if (val.startsWith('"') && val.endsWith('"')) {
+            spec[key] = val.slice(1, -1);
+          } else if (val.startsWith('[') && val.endsWith(']')) {
+            spec[key] = val.slice(1, -1).split(',').map(v => parseFloat(v.trim())).filter(n => !isNaN(n));
+          } else if (!isNaN(Number(val))) {
+            spec[key] = Number(val);
+          } else {
+            spec[key] = val;
+          }
+        }
+        return spec;
+      }
+
+      function serializeVitro(spec) {
+        return [
+          `@vitro ${spec.version || '1.0'}`,
+          `garment "${spec.name}" {`,
+          `  id: "${spec.id}"`,
+          `  icon: "${spec.icon || 'shirt'}"`,
+          `  silhouette: ${spec.silhouette}`,
+          `  gsm: ${spec.gsm}`,
+          `  fabric: ${spec.fabric}`,
+          `  body_color: "${spec.body_color}"`,
+          `  trim_color: "${spec.trim_color}"`,
+          `  roughness: ${Number(spec.roughness).toFixed(2)}`,
+          `  front_title: "${spec.front_title || ''}"`,
+          `  front_sub: "${spec.front_sub || ''}"`,
+          `  back_title: "${spec.back_title || ''}"`,
+          `  back_sub: "${spec.back_sub || ''}"`,
+          `  front_zone: [${(spec.front_zone || [0,0.08,1.12,1.30]).join(', ')}]`,
+          `  back_zone: [${(spec.back_zone || [0,0.10,1.18,1.38]).join(', ')}]`,
+          `}`
+        ].join('\n');
+      }
+
+      // Built-in fallback specs (used if opened offline before fetching garments/catalog.json)
+      const FALLBACK_VITRO_FILES = [
+        `@vitro 1.0\ngarment "Oversized Boxy Tee" {\n  id: "oversized-tee"\n  icon: "shirt"\n  silhouette: tee\n  gsm: 240\n  fabric: cotton\n  body_color: "#181a20"\n  trim_color: "#22262f"\n  roughness: 0.85\n  front_title: "VITRO"\n  front_sub: "HEAVYWEIGHT 240GSM"\n  back_title: "STUDIO"\n  back_sub: "ARCHIVE · 2026"\n  front_zone: [0.0, 0.08, 1.12, 1.30]\n  back_zone: [0.0, 0.10, 1.18, 1.38]\n}`,
+        `@vitro 1.0\ngarment "Basketball Jersey" {\n  id: "basketball-jersey"\n  icon: "trophy"\n  silhouette: jersey\n  gsm: 185\n  fabric: micromesh\n  body_color: "#11244d"\n  trim_color: "#f5c542"\n  roughness: 0.72\n  front_title: "AKLAN"\n  front_sub: "23"\n  back_title: "VITRO"\n  back_sub: "23"\n  front_zone: [0.0, 0.10, 1.08, 1.24]\n  back_zone: [0.0, 0.14, 1.06, 1.18]\n}`,
+        `@vitro 1.0\ngarment "Heavyweight Hoodie" {\n  id: "heavyweight-hoodie"\n  icon: "layers"\n  silhouette: hoodie\n  gsm: 420\n  fabric: fleece\n  body_color: "#d8d3c8"\n  trim_color: "#c5bfb2"\n  roughness: 0.90\n  front_title: "VITRO"\n  front_sub: "420GSM FLEECE"\n  back_title: "EDITION"\n  back_sub: "NO. 04 · DROP"\n  front_zone: [0.0, 0.22, 0.95, 0.86]\n  back_zone: [0.0, 0.08, 1.18, 1.34]\n}`,
+        `@vitro 1.0\ngarment "Crewneck Sweatshirt" {\n  id: "crewneck-sweatshirt"\n  icon: "shield"\n  silhouette: crewneck\n  gsm: 380\n  fabric: fleece\n  body_color: "#1f3629"\n  trim_color: "#16291e"\n  roughness: 0.88\n  front_title: "BOTANICA"\n  front_sub: "ATHLETIC CLUB"\n  back_title: "EST. 2026"\n  back_sub: "VITRO GARMENTS"\n  front_zone: [0.0, 0.12, 1.08, 1.22]\n  back_zone: [0.0, 0.12, 1.14, 1.28]\n}`,
+        `@vitro 1.0\ngarment "Mesh Athletic Shorts" {\n  id: "athletic-shorts"\n  icon: "scissors"\n  silhouette: shorts\n  gsm: 195\n  fabric: micromesh\n  body_color: "#17191f"\n  trim_color: "#e2e8f0"\n  roughness: 0.74\n  front_title: "23"\n  front_sub: "PRO MESH"\n  back_title: "VITRO"\n  back_sub: "COURT"\n  front_zone: [0.42, -0.14, 0.56, 0.62]\n  back_zone: [-0.42, -0.14, 0.56, 0.62]\n}`
+      ];
+
+      // ============================================================
+      // 2. APP STATE
+      // ============================================================
+      const state = {
+        garments: [],
+        activeIndex: 0,
+        activeSide: 'front',
+        frontImg: null,
+        backImg: null,
+        printScale: 1.0,
+        weaveBlend: true,
+        backdrop: 'frost',
+        blur: 24,
+        floatAnim: true,
+        spinAnim: false,
+        exportScale: 2,
+        exportAlpha: true,
+        inspectorOpen: window.innerWidth >= 768
+      };
+
+      const CAMERA_PRESETS = {
+        front: { theta: 0.0,   phi: 1.52, radius: 5.0 },
+        hero:  { theta: 0.52,  phi: 1.42, radius: 5.2 },
+        back:  { theta: Math.PI, phi: 1.52, radius: 5.0 },
+        side:  { theta: 1.48,  phi: 1.48, radius: 5.2 }
+      };
+
+      // ============================================================
+      // 3. THREE.JS STAGE & FABRIC PBR ENGINE
+      // ============================================================
+      const container = document.getElementById('webgl-container');
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.88);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      keyLight.position.set(4.2, 5.5, 5.2);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xbfdbfe, 0.72);
+      rimLight.position.set(-4.5, 3.8, -4.8);
+      scene.add(rimLight);
+
+      const floorMat = new THREE.ShadowMaterial({ opacity: 0.15 });
+      const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = -1.95;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      const garmentRoot = new THREE.Group();
+      scene.add(garmentRoot);
+
+      // Procedural Fabric Bump & Weave Generator
+      function createFabricBumpTexture(type) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+
+        if (type === 'micromesh') {
+          ctx.fillStyle = '#404040';
+          for (let y = 0; y < 256; y += 8) {
+            for (let x = 0; x < 256; x += 8) {
+              const ox = (y % 16 === 0) ? 0 : 4;
+              ctx.beginPath();
+              ctx.arc(x + ox, y, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (type === 'fleece') {
+          for (let i = 0; i < 6500; i++) {
+            const v = 105 + Math.floor(Math.random() * 55);
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+          }
+        } else if (type === 'acidwash') {
+          for (let i = 0; i < 120; i++) {
+            const v = 90 + Math.floor(Math.random() * 90);
+            ctx.fillStyle = `rgba(${v},${v},${v},0.14)`;
+            ctx.beginPath();
+            ctx.arc(Math.random() * 256, Math.random() * 256, 12 + Math.random() * 28, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // Fine cotton knit rib
+          for (let y = 0; y < 256; y += 3) {
+            ctx.fillStyle = (y % 6 === 0) ? '#8f8f8f' : '#737373';
+            ctx.fillRect(0, y, 256, 1.5);
+          }
+          for (let x = 0; x < 256; x += 4) {
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(x, 0, 1, 256);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(5, 5);
+        return tex;
+      }
+
+      const fabricMat = new THREE.MeshStandardMaterial({
+        color: 0x181a20,
+        roughness: 0.85,
+        metalness: 0.04,
+        bumpScale: 0.025
+      });
+
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0x22262f,
+        roughness: 0.78,
+        metalness: 0.05
+      });
+
+      // Front & Back Artwork Canvases
+      const frontCanvas = document.createElement('canvas');
+      frontCanvas.width = 1024; frontCanvas.height = 1024;
+      const frontCtx = frontCanvas.getContext('2d');
+      const frontTex = new THREE.CanvasTexture(frontCanvas);
+      frontTex.encoding = THREE.sRGBEncoding;
+
+      const backCanvas = document.createElement('canvas');
+      backCanvas.width = 1024; backCanvas.height = 1024;
+      const backCtx = backCanvas.getContext('2d');
+      const backTex = new THREE.CanvasTexture(backCanvas);
+      backTex.encoding = THREE.sRGBEncoding;
+
+      const frontPrintMat = new THREE.MeshStandardMaterial({
+        map: frontTex, transparent: true, roughness: 0.78, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1
+      });
+      const backPrintMat = new THREE.MeshStandardMaterial({
+        map: backTex, transparent: true, roughness: 0.78, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1
+      });
+
+      function activeSpec() {
+        return state.garments[state.activeIndex];
+      }
+
+      function renderPrintCanvas(side) {
+        const spec = activeSpec();
+        if (!spec) return;
+        const ctx = side === 'front' ? frontCtx : backCtx;
+        const tex = side === 'front' ? frontTex : backTex;
+        const uploaded = side === 'front' ? state.frontImg : state.backImg;
+        const w = 1024, h = 1024;
+
+        ctx.clearRect(0, 0, w, h);
+
+        if (uploaded) {
+          const scale = state.printScale;
+          const imgRatio = uploaded.width / uploaded.height;
+          let dw = w * 0.86 * scale;
+          let dh = dw / imgRatio;
+          if (dh > h * 0.88 * scale) {
+            dh = h * 0.88 * scale;
+            dw = dh * imgRatio;
+          }
+          ctx.drawImage(uploaded, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        } else {
+          // Crisp built-in apparel typography graphic (Zero AI Slop)
+          const title = (side === 'front' ? spec.front_title : spec.back_title || '').toUpperCase();
+          const sub = (side === 'front' ? spec.front_sub : spec.back_sub || '').toUpperCase();
+          const isLightBody = isLightHex(spec.body_color);
+          const ink = isLightBody ? '#111827' : '#f8fafc';
+          const accent = spec.trim_color === spec.body_color ? (isLightBody ? '#e11d48' : '#38bdf8') : spec.trim_color;
+
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.scale(state.printScale, state.printScale);
+          ctx.textAlign = 'center';
+
+          if (spec.silhouette === 'jersey') {
+            // Basketball Jersey: clean front chest team + number; back ONLY nameplate + big number (zero lower-back clutter)
+            if (side === 'front') {
+              ctx.fillStyle = accent;
+              ctx.font = '800 112px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx.fillText(title, 0, -135);
+
+              ctx.fillStyle = ink;
+              ctx.font = '900 320px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx.fillText(sub || '23', 0, 175);
+            } else {
+              // Back jersey rule: nameplate + large number only
+              ctx.fillStyle = ink;
+              ctx.font = '800 88px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx.fillText(title, 0, -170);
+
+              ctx.fillStyle = accent;
+              ctx.font = '900 360px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx.fillText(sub || '23', 0, 195);
+            }
+          } else {
+            // Streetwear Editorial Typography
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 8;
+            ctx.strokeRect(-330, -240, 660, 480);
+
+            ctx.fillStyle = ink;
+            ctx.font = '900 128px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.fillText(title, 0, -18);
+
+            ctx.fillStyle = accent;
+            ctx.font = '700 44px monospace';
+            ctx.fillText(sub, 0, 88);
+          }
+          ctx.restore();
+        }
+
+        // Subtle fabric weave alpha modulation when enabled
+        if (state.weaveBlend) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          const step = spec.fabric === 'micromesh' ? 10 : 6;
+          for (let y = 0; y < h; y += step) {
+            ctx.fillRect(0, y, w, 1.4);
+          }
+          ctx.restore();
+        }
+
+        tex.needsUpdate = true;
+      }
+
+      function isLightHex(hex) {
+        const c = (hex || '#000000').replace('#', '');
+        const r = parseInt(c.substr(0, 2), 16) || 0;
+        const g = parseInt(c.substr(2, 2), 16) || 0;
+        const b = parseInt(c.substr(4, 2), 16) || 0;
+        return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+      }
+
+      // ============================================================
+      // 4. PROCEDURAL 3D GARMENT SILHOUETTE BUILDERS
+      // ============================================================
+      function clearGarment() {
+        while (garmentRoot.children.length > 0) {
+          const ch = garmentRoot.children[0];
+          garmentRoot.remove(ch);
+          ch.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+        }
+      }
+
+      function createSculptedTorso(wTop, wBot, h, depth, hasSleeves, longSleeves, isJersey) {
+        const g = new THREE.Group();
+
+        // Sculpted slightly contoured chest/back body via extruded smooth shape
+        const shape = new THREE.Shape();
+        const hwTop = wTop / 2, hwBot = wBot / 2, hh = h / 2;
+        shape.moveTo(-hwBot, -hh);
+        shape.lineTo(hwBot, -hh);
+        shape.quadraticCurveTo(hwBot + 0.04, 0, hwTop, hh - 0.18);
+        // Shoulder slope to collar
+        shape.lineTo(0.42, hh);
+        shape.quadraticCurveTo(0, hh - (isJersey ? 0.34 : 0.22), -0.42, hh);
+        shape.lineTo(-hwTop, hh - 0.18);
+        shape.quadraticCurveTo(-hwBot - 0.04, 0, -hwBot, -hh);
+
+        const torsoGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: depth,
+          bevelEnabled: true,
+          bevelThickness: 0.16,
+          bevelSize: 0.10,
+          bevelSegments: 6
+        });
+        torsoGeo.center();
+        const torso = new THREE.Mesh(torsoGeo, fabricMat);
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        g.add(torso);
+
+        // Collar Ribbing
+        const collarRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.40, 0.055, 16, 40, Math.PI * 1.15),
+          trimMat
+        );
+        collarRing.position.set(0, hh - (isJersey ? 0.06 : 0.02), 0);
+        collarRing.rotation.z = Math.PI * 0.92;
+        collarRing.scale.set(1.0, 0.85, 2.2);
+        g.add(collarRing);
+
+        // Sleeves or Jersey Armhole Trim
+        if (hasSleeves) {
+          const sLen = longSleeves ? 1.72 : 0.78;
+          const sRadTop = longSleeves ? 0.30 : 0.33;
+          const sRadBot = longSleeves ? 0.19 : 0.28;
+          const angle = longSleeves ? 0.38 : 0.62;
+
+          [-1, 1].forEach(dir => {
+            const sleeveGroup = new THREE.Group();
+            const sleeve = new THREE.Mesh(
+              new THREE.CylinderGeometry(sRadTop, sRadBot, sLen, 24),
+              fabricMat
+            );
+            sleeve.scale.set(1, 1, 0.78);
+            sleeve.castShadow = true;
+            sleeveGroup.add(sleeve);
+
+            if (longSleeves) {
+              const cuff = new THREE.Mesh(
+                new THREE.CylinderGeometry(sRadBot + 0.005, sRadBot - 0.015, 0.16, 24),
+                trimMat
+              );
+              cuff.scale.set(1, 1, 0.78);
+              cuff.position.y = -sLen / 2 - 0.06;
+              sleeveGroup.add(cuff);
+            }
+
+            sleeveGroup.position.set(
+              dir * (hwTop + (longSleeves ? 0.42 : 0.28)),
+              hh - (longSleeves ? 0.92 : 0.46),
+              0
+            );
+            sleeveGroup.rotation.z = dir * angle;
+            g.add(sleeveGroup);
+          });
+        } else if (isJersey) {
+          // Contrast Armhole Piping
+          [-1, 1].forEach(dir => {
+            const armTrim = new THREE.Mesh(
+              new THREE.TorusGeometry(0.42, 0.038, 12, 28, Math.PI),
+              trimMat
+            );
+            armTrim.position.set(dir * (hwTop + 0.04), hh - 0.56, 0);
+            armTrim.rotation.y = Math.PI / 2;
+            armTrim.rotation.x = Math.PI;
+            g.add(armTrim);
+          });
+        }
+
+        // Bottom Ribbed Hem
+        const hem = new THREE.Mesh(
+          new THREE.BoxGeometry(wBot + 0.16, 0.12, depth + 0.30),
+          trimMat
+        );
+        hem.position.y = -hh - 0.04;
+        g.add(hem);
+
+        return g;
+      }
+
+      function buildGarmentMesh(spec) {
+        clearGarment();
+        const group = new THREE.Group();
+        let frontZ = 0.295;
+        let backZ = -0.295;
+
+        if (spec.silhouette === 'shorts') {
+          // Waistband
+          const waist = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.28, 0.62), trimMat);
+          waist.position.y = 0.78;
+          waist.castShadow = true;
+          group.add(waist);
+
+          // Drawstrings
+          [-0.08, 0.08].forEach(x => {
+            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 10), trimMat);
+            cord.position.set(x, 0.52, 0.33);
+            group.add(cord);
+          });
+
+          // Left & Right Mesh Legs
+          [-0.44, 0.44].forEach(x => {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 1.48, 28), fabricMat);
+            leg.scale.set(1, 1, 0.74);
+            leg.position.set(x, -0.04, 0);
+            leg.castShadow = true;
+            leg.receiveShadow = true;
+            group.add(leg);
+
+            // Contrast Side Trim Stripe
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.42, 0.14), trimMat);
+            stripe.position.set(x + (x > 0 ? 0.44 : -0.44), -0.04, 0);
+            group.add(stripe);
+          });
+
+          frontZ = 0.36;
+          backZ = -0.36;
+          floorMesh.position.y = -1.35;
+        } else {
+          const isJersey = spec.silhouette === 'jersey';
+          const isHoodie = spec.silhouette === 'hoodie';
+          const isCrew = spec.silhouette === 'crewneck';
+          const hasSleeves = !isJersey;
+          const longSleeves = isHoodie || isCrew;
+
+          const torso = createSculptedTorso(
+            isJersey ? 1.56 : 1.78,
+            isJersey ? 1.54 : 1.74,
+            isJersey ? 2.48 : 2.38,
+            0.26,
+            hasSleeves,
+            longSleeves,
+            isJersey
+          );
+          group.add(torso);
+
+          if (isHoodie) {
+            // Sculpted Hood behind collar
+            const hood = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.65), fabricMat);
+            hood.scale.set(1.02, 0.95, 0.88);
+            hood.position.set(0, 1.24, -0.14);
+            hood.castShadow = true;
+            group.add(hood);
+
+            // Kangaroo Pocket
+            const pocket = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.56, 0.08), fabricMat);
+            pocket.position.set(0, -0.64, 0.30);
+            pocket.castShadow = true;
+            group.add(pocket);
+          }
+
+          frontZ = 0.298;
+          backZ = -0.298;
+          floorMesh.position.y = -1.85;
+        }
+
+        // Front & Back Artwork Planes from .vitro print zones
+        const fz = spec.front_zone || [0, 0.08, 1.12, 1.30];
+        const bz = spec.back_zone || [0, 0.10, 1.18, 1.38];
+
+        const frontPlane = new THREE.Mesh(new THREE.PlaneGeometry(fz[2], fz[3]), frontPrintMat);
+        frontPlane.position.set(fz[0], fz[1], frontZ);
+        group.add(frontPlane);
+
+        const backPlane = new THREE.Mesh(new THREE.PlaneGeometry(bz[2], bz[3]), backPrintMat);
+        backPlane.rotation.y = Math.PI;
+        backPlane.position.set(bz[0], bz[1], backZ);
+        group.add(backPlane);
+
+        garmentRoot.add(group);
+      }
+
+      // ============================================================
+      // 5. SYNC GARMENT SPEC TO 3D SCENE & UI
+      // ============================================================
+      function applySpecToScene() {
+        const spec = activeSpec();
+        if (!spec) return;
+
+        fabricMat.color.set(spec.body_color);
+        fabricMat.roughness = Number(spec.roughness) || 0.85;
+        fabricMat.bumpMap = createFabricBumpTexture(spec.fabric);
+        fabricMat.needsUpdate = true;
+
+        trimMat.color.set(spec.trim_color);
+
+        buildGarmentMesh(spec);
+        renderPrintCanvas('front');
+        renderPrintCanvas('back');
+
+        // Sync UI readouts
+        document.getElementById('active-garment-badge').textContent = spec.name;
+        document.getElementById('vitro-gsm-pill').textContent = `${spec.gsm} GSM`;
+        document.getElementById('picker-body-color').value = spec.body_color;
+        document.getElementById('picker-trim-color').value = spec.trim_color;
+        document.getElementById('slider-roughness').value = spec.roughness;
+        document.getElementById('val-roughness').textContent = Number(spec.roughness).toFixed(2);
+        document.getElementById('vitro-code-box').value = serializeVitro(spec);
+
+        document.querySelectorAll('.fabric-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.fabric === spec.fabric);
+        });
+
+        syncSideInputs();
+      }
+
+      function syncSideInputs() {
+        const spec = activeSpec();
+        if (!spec) return;
+        const isFront = state.activeSide === 'front';
+        document.getElementById('input-print-title').value = isFront ? (spec.front_title || '') : (spec.back_title || '');
+        document.getElementById('input-print-sub').value = isFront ? (spec.front_sub || '') : (spec.back_sub || '');
+        const hasImg = isFront ? !!state.frontImg : !!state.backImg;
+        document.getElementById('btn-clear-side-art').classList.toggle('hidden', !hasImg);
+        document.getElementById('upload-label').textContent = hasImg ? `${isFront ? 'Front' : 'Back'} graphic active` : 'Upload PNG / SVG';
+      }
+
+      function renderLeftRail() {
+        const rail = document.getElementById('left-rail');
+        rail.innerHTML = '';
+        state.garments.forEach((g, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `glass-btn w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${idx === state.activeIndex ? 'active' : ''}`;
+          btn.title = `${g.name} (.vitro)`;
+          btn.innerHTML = `<i data-lucide="${g.icon || 'shirt'}" class="w-[18px] h-[18px]"></i>`;
+          btn.addEventListener('click', () => {
+            state.activeIndex = idx;
+            renderLeftRail();
+            applySpecToScene();
+          });
+          rail.appendChild(btn);
+        });
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      async function loadGarmentCatalog() {
+        const loaded = [];
+        try {
+          const res = await fetch('garments/catalog.json', { cache: 'no-store' });
+          if (res.ok) {
+            const cat = await res.json();
+            for (const path of (cat.garments || [])) {
+              try {
+                const r = await fetch(path, { cache: 'no-store' });
+                if (r.ok) loaded.push(parseVitro(await r.text()));
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
+        if (loaded.length === 0) {
+          FALLBACK_VITRO_FILES.forEach(src => loaded.push(parseVitro(src)));
+        }
+        state.garments = loaded;
+        state.activeIndex = 0;
+        renderLeftRail();
+        applySpecToScene();
+      }
+
+      // ============================================================
+      // 6. SMOOTH INERTIAL ORBIT CAMERA
+      // ============================================================
+      const orbit = {
+        theta: CAMERA_PRESETS.front.theta, phi: CAMERA_PRESETS.front.phi, radius: CAMERA_PRESETS.front.radius,
+        targetTheta: CAMERA_PRESETS.front.theta, targetPhi: CAMERA_PRESETS.front.phi, targetRadius: CAMERA_PRESETS.front.radius,
+        dragging: false, lastX: 0, lastY: 0
+      };
+
+      function setCameraPreset(name) {
+        const p = CAMERA_PRESETS[name] || CAMERA_PRESETS.front;
+        orbit.targetTheta = p.theta;
+        orbit.targetPhi = p.phi;
+        orbit.targetRadius = p.radius;
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === name));
+      }
+
+      container.addEventListener('pointerdown', (e) => {
+        orbit.dragging = true; orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+        container.setPointerCapture(e.pointerId);
+      });
+      container.addEventListener('pointermove', (e) => {
+        if (!orbit.dragging) return;
+        orbit.targetTheta -= (e.clientX - orbit.lastX) * 0.0075;
+        orbit.targetPhi = Math.max(0.4, Math.min(Math.PI - 0.4, orbit.targetPhi - (e.clientY - orbit.lastY) * 0.0075));
+        orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+      });
+      container.addEventListener('pointerup', () => { orbit.dragging = false; });
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        orbit.targetRadius = Math.max(3.2, Math.min(8.5, orbit.targetRadius + e.deltaY * 0.0035));
+      }, { passive: false });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        garmentRoot.position.y = state.floatAnim ? Math.sin(t * 1.4) * 0.065 : garmentRoot.position.y * 0.88;
+        if (state.spinAnim && !orbit.dragging) orbit.targetTheta += 0.008;
+
+        orbit.theta += (orbit.targetTheta - orbit.theta) * 0.12;
+        orbit.phi += (orbit.targetPhi - orbit.phi) * 0.12;
+        orbit.radius += (orbit.targetRadius - orbit.radius) * 0.12;
+
+        const offset = (window.innerWidth >= 1024 && state.inspectorOpen) ? 0.42 : 0;
+        const sinPhi = Math.sin(orbit.phi);
+        camera.position.set(
+          orbit.radius * sinPhi * Math.sin(orbit.theta) + offset,
+          orbit.radius * Math.cos(orbit.phi),
+          orbit.radius * sinPhi * Math.cos(orbit.theta)
+        );
+        camera.lookAt(offset * 0.55, 0, 0);
+        renderer.render(scene, camera);
+      }
+
+      // ============================================================
+      // 7. EXPORTS, FILE HANDLING & UI WIRING
+      // ============================================================
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2600);
+      }
+
+      function triggerDownload(url, name) {
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      }
+
+      function handleDroppedFile(file) {
+        if (!file) return;
+        if (file.name.endsWith('.vitro') || file.name.endsWith('.txt')) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const parsed = parseVitro(ev.target.result);
+            state.garments.push(parsed);
+            state.activeIndex = state.garments.length - 1;
+            renderLeftRail();
+            applySpecToScene();
+            showToast(`Loaded .vitro garment "${parsed.name}"`);
+          };
+          reader.readAsText(file);
+        } else if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              if (state.activeSide === 'front') state.frontImg = img;
+              else state.backImg = img;
+              renderPrintCanvas(state.activeSide);
+              syncSideInputs();
+              showToast(`Printed "${file.name}" on ${state.activeSide}`);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      // Inspector tabs
+      document.querySelectorAll('.insp-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.insp-tab').forEach(t => t.classList.toggle('active', t === tab));
+          ['artwork', 'fabric', 'vitro'].forEach(id => {
+            document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab.dataset.tab);
+          });
+        });
+      });
+
+      document.getElementById('btn-open-vitro-editor').addEventListener('click', () => {
+        state.inspectorOpen = true;
+        document.getElementById('inspector-panel').classList.remove('collapsed');
+        document.getElementById('btn-toggle-inspector').classList.add('active');
+        document.querySelector('[data-tab="vitro"]').click();
+      });
+
+      const inspectorEl = document.getElementById('inspector-panel');
+      const toggleInspBtn = document.getElementById('btn-toggle-inspector');
+      if (!state.inspectorOpen) {
+        inspectorEl.classList.add('collapsed');
+        toggleInspBtn.classList.remove('active');
+      }
+      toggleInspBtn.addEventListener('click', () => {
+        state.inspectorOpen = !state.inspectorOpen;
+        inspectorEl.classList.toggle('collapsed', !state.inspectorOpen);
+        toggleInspBtn.classList.toggle('active', state.inspectorOpen);
+      });
+
+      // Side toggle (Front / Back)
+      document.querySelectorAll('.side-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSide = btn.dataset.side;
+          document.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('active', b === btn));
+          setCameraPreset(state.activeSide === 'front' ? 'front' : 'back');
+          syncSideInputs();
+        });
+      });
+
+      // Uploads
+      document.getElementById('artwork-input').addEventListener('change', e => {
+        if (e.target.files[0]) handleDroppedFile(e.target.files[0]);
+      });
+      document.getElementById('vitro-file-input').addEventListener('change', e => {
+        if (e.target.files[0]) handleDroppedFile(e.target.files[0]);
+      });
+      document.getElementById('btn-clear-side-art').addEventListener('click', () => {
+        if (state.activeSide === 'front') state.frontImg = null;
+        else state.backImg = null;
+        renderPrintCanvas(state.activeSide);
+        syncSideInputs();
+      });
+
+      // Drag & Drop anywhere
+      const dropOverlay = document.getElementById('drop-overlay');
+      let dragDepth = 0;
+      window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dropOverlay.classList.add('visible'); });
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropOverlay.classList.remove('visible'); });
+      window.addEventListener('drop', e => {
+        e.preventDefault(); dragDepth = 0; dropOverlay.classList.remove('visible');
+        if (e.dataTransfer.files[0]) handleDroppedFile(e.dataTransfer.files[0]);
+      });
+
+      // Live copy inputs
+      document.getElementById('input-print-title').addEventListener('input', e => {
+        const spec = activeSpec(); if (!spec) return;
+        if (state.activeSide === 'front') spec.front_title = e.target.value;
+        else spec.back_title = e.target.value;
+        renderPrintCanvas(state.activeSide);
+        document.getElementById('vitro-code-box').value = serializeVitro(spec);
+      });
+      document.getElementById('input-print-sub').addEventListener('input', e => {
+        const spec = activeSpec(); if (!spec) return;
+        if (state.activeSide === 'front') spec.front_sub = e.target.value;
+        else spec.back_sub = e.target.value;
+        renderPrintCanvas(state.activeSide);
+        document.getElementById('vitro-code-box').value = serializeVitro(spec);
+      });
+
+      document.getElementById('slider-print-scale').addEventListener('input', e => {
+        state.printScale = parseInt(e.target.value, 10) / 100;
+        document.getElementById('val-print-scale').textContent = `${e.target.value}%`;
+        renderPrintCanvas('front');
+        renderPrintCanvas('back');
+      });
+
+      document.getElementById('btn-weave-blend').addEventListener('click', e => {
+        state.weaveBlend = !state.weaveBlend;
+        e.currentTarget.textContent = state.weaveBlend ? 'On' : 'Off';
+        e.currentTarget.classList.toggle('active', state.weaveBlend);
+        renderPrintCanvas('front');
+        renderPrintCanvas('back');
+      });
+
+      // Fabric & colors
+      document.querySelectorAll('.body-swatch').forEach(b => {
+        b.addEventListener('click', () => {
+          const spec = activeSpec(); if (!spec) return;
+          spec.body_color = b.dataset.body;
+          document.querySelectorAll('.body-swatch').forEach(s => s.classList.toggle('active', s === b));
+          applySpecToScene();
+        });
+      });
+      document.getElementById('picker-body-color').addEventListener('input', e => {
+        const spec = activeSpec(); if (!spec) return;
+        spec.body_color = e.target.value;
+        applySpecToScene();
+      });
+      document.querySelectorAll('.trim-swatch').forEach(b => {
+        b.addEventListener('click', () => {
+          const spec = activeSpec(); if (!spec) return;
+          spec.trim_color = b.dataset.trim;
+          document.querySelectorAll('.trim-swatch').forEach(s => s.classList.toggle('active', s === b));
+          applySpecToScene();
+        });
+      });
+      document.getElementById('picker-trim-color').addEventListener('input', e => {
+        const spec = activeSpec(); if (!spec) return;
+        spec.trim_color = e.target.value;
+        applySpecToScene();
+      });
+      document.querySelectorAll('.fabric-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const spec = activeSpec(); if (!spec) return;
+          spec.fabric = b.dataset.fabric;
+          applySpecToScene();
+        });
+      });
+      document.getElementById('slider-roughness').addEventListener('input', e => {
+        const spec = activeSpec(); if (!spec) return;
+        spec.roughness = parseFloat(e.target.value);
+        document.getElementById('val-roughness').textContent = spec.roughness.toFixed(2);
+        fabricMat.roughness = spec.roughness;
+        document.getElementById('vitro-code-box').value = serializeVitro(spec);
+      });
+
+      // .vitro live apply & download
+      document.getElementById('btn-apply-vitro').addEventListener('click', () => {
+        const parsed = parseVitro(document.getElementById('vitro-code-box').value);
+        state.garments[state.activeIndex] = parsed;
+        renderLeftRail();
+        applySpecToScene();
+        showToast(`Applied .vitro changes to "${parsed.name}"`);
+      });
+      document.getElementById('btn-download-vitro').addEventListener('click', () => {
+        const spec = activeSpec(); if (!spec) return;
+        const blob = new Blob([serializeVitro(spec)], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `${spec.id || 'garment'}.vitro`);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${spec.id}.vitro`);
+      });
+
+      // Backdrops & Blur
+      document.querySelectorAll('.bg-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.backdrop = btn.dataset.bg;
+          document.getElementById('stage-backdrop').className = `bg-${state.backdrop}`;
+          document.body.classList.toggle('theme-dark', state.backdrop === 'obsidian');
+          document.querySelectorAll('.bg-pill').forEach(b => b.classList.toggle('active', b.dataset.bg === state.backdrop));
+        });
+      });
+      document.querySelectorAll('.blur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.blur = parseInt(btn.dataset.blur, 10);
+          document.documentElement.style.setProperty('--glass-blur', `${state.blur}px`);
+          document.getElementById('val-blur').textContent = `${state.blur}px`;
+          document.querySelectorAll('.blur-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Camera & Motion
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+      });
+      document.getElementById('btn-float').addEventListener('click', e => {
+        state.floatAnim = !state.floatAnim;
+        e.currentTarget.classList.toggle('active', state.floatAnim);
+      });
+      document.getElementById('btn-spin').addEventListener('click', e => {
+        state.spinAnim = !state.spinAnim;
+        e.currentTarget.classList.toggle('active', state.spinAnim);
+      });
+
+      // Export Modal
+      const exportModal = document.getElementById('export-modal');
+      document.getElementById('btn-export-modal').addEventListener('click', () => exportModal.classList.remove('hidden'));
+      document.getElementById('btn-close-export').addEventListener('click', () => exportModal.classList.add('hidden'));
+      document.querySelectorAll('.scale-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.exportScale = parseInt(b.dataset.scale, 10);
+          document.querySelectorAll('.scale-btn').forEach(s => s.classList.toggle('active', s === b));
+        });
+      });
+      document.getElementById('btn-export-alpha').addEventListener('click', e => {
+        state.exportAlpha = !state.exportAlpha;
+        e.currentTarget.textContent = state.exportAlpha ? 'On' : 'Off';
+        e.currentTarget.classList.toggle('active', state.exportAlpha);
+      });
+
+      document.getElementById('btn-do-export-png').addEventListener('click', () => {
+        const prevW = window.innerWidth, prevH = window.innerHeight, prevPR = renderer.getPixelRatio();
+        const outW = Math.min(2400, Math.round(prevW * state.exportScale));
+        const outH = Math.min(1800, Math.round(prevH * state.exportScale));
+        scene.background = state.exportAlpha ? null : new THREE.Color(state.backdrop === 'obsidian' ? 0x0b0e15 : 0xe4ecf5);
+        renderer.setPixelRatio(1); renderer.setSize(outW, outH, false);
+        camera.aspect = outW / outH; camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+        const url = renderer.domElement.toDataURL('image/png');
+        scene.background = null; renderer.setPixelRatio(prevPR); renderer.setSize(prevW, prevH, true);
+        camera.aspect = prevW / prevH; camera.updateProjectionMatrix();
+        triggerDownload(url, `${activeSpec().id}-${state.exportScale}x.png`);
+        exportModal.classList.add('hidden');
+        showToast('Exported high-res apparel PNG');
+      });
+
+      document.getElementById('btn-do-export-board').addEventListener('click', () => {
+        const cellW = 900, cellH = 1000;
+        const board = document.createElement('canvas');
+        board.width = cellW * 2; board.height = cellH;
+        const ctx = board.getContext('2d');
+        ctx.fillStyle = state.backdrop === 'obsidian' ? '#0b0e15' : '#e6edf6';
+        ctx.fillRect(0, 0, board.width, board.height);
+
+        const prevW = window.innerWidth, prevH = window.innerHeight, prevPR = renderer.getPixelRatio();
+        renderer.setPixelRatio(1); renderer.setSize(cellW, cellH, false);
+        camera.aspect = cellW / cellH; camera.updateProjectionMatrix();
+
+        [
+          { label: 'FRONT VIEW', theta: 0, x: 0 },
+          { label: 'BACK VIEW', theta: Math.PI, x: cellW }
+        ].forEach(v => {
+          camera.position.set(Math.sin(v.theta) * 5.0, 0.25, Math.cos(v.theta) * 5.0);
+          camera.lookAt(0, 0, 0);
+          renderer.render(scene, camera);
+          ctx.drawImage(renderer.domElement, v.x, 0, cellW, cellH);
+          ctx.fillStyle = state.backdrop === 'obsidian' ? 'rgba(255,255,255,0.7)' : 'rgba(15,23,42,0.6)';
+          ctx.font = '600 22px -apple-system, sans-serif';
+          ctx.fillText(v.label, v.x + 36, 52);
+        });
+
+        renderer.setPixelRatio(prevPR); renderer.setSize(prevW, prevH, true);
+        camera.aspect = prevW / prevH; camera.updateProjectionMatrix();
+        triggerDownload(board.toDataURL('image/png'), `${activeSpec().id}-front-back-board.png`);
+        exportModal.classList.add('hidden');
+        showToast('Exported Front + Back Presentation Board');
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+      loadGarmentCatalog();
+      animate();
+    })();
+  </script>
+</body>
+</html>

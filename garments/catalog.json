@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "garments": [
+    "garments/oversized-tee.vitro",
+    "garments/basketball-jersey.vitro",
+    "garments/heavyweight-hoodie.vitro",
+    "garments/crewneck-sweatshirt.vitro",
+    "garments/athletic-shorts.vitro"
+  ]
+}

@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Oversized Boxy Tee" {
+  id: "oversized-tee"
+  icon: "shirt"
+  silhouette: tee
+  gsm: 240
+  fabric: cotton
+  body_color: "#181a20"
+  trim_color: "#22262f"
+  roughness: 0.85
+  front_title: "VITRO"
+  front_sub: "HEAVYWEIGHT 240GSM"
+  back_title: "STUDIO"
+  back_sub: "ARCHIVE · 2026"
+  front_zone: [0.0, 0.08, 1.12, 1.30]
+  back_zone: [0.0, 0.10, 1.18, 1.38]
+}

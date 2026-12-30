@@ -1,0 +1,17 @@
+@vitro 1.0
+garment "Heavyweight Hoodie" {
+  id: "heavyweight-hoodie"
+  icon: "layers"
+  silhouette: hoodie
+  gsm: 420
+  fabric: fleece
+  body_color: "#d8d3c8"
+  trim_color: "#c5bfb2"
+  roughness: 0.90
+  front_title: "VITRO"
+  front_sub: "420GSM FLEECE"
+  back_title: "EDITION"
+  back_sub: "NO. 04 · DROP"
+  front_zone: [0.0, 0.22, 0.95, 0.86]
+  back_zone: [0.0, 0.08, 1.18, 1.34]
+}
